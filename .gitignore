@@ -1,4 +1,10 @@
-node_modules/
+```
+# Compressed files
+*.tar.gz
+
+# Minecraft datapack
+erosion_datapack/
+```node_modules/
 .next/
 dist/
 build/
