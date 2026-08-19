@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "runevision-erosion",
+  "version": "${version}",
+  "name": "RuneVision Erosion",
+  "description": "Advanced terrain erosion filter based on stacked faded gullies, inspired by Rune Skovbo Johansen's shader. Creates natural-looking valleys and ridges perfect for long render distances.",
+  "authors": [
+    "Based on work by Rune Skovbo Johansen"
+  ],
+  "contact": {
+    "homepage": "https://blog.runevision.com/2026/03/fast-and-gorgeous-erosion-filter.html"
+  },
+  "license": "MPL-2.0",
+  "icon": "assets/runevision-erosion/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.runevision.erosion.RuneVisionErosionMod"
+    ]
+  },
+  "mixins": [
+    "runevision-erosion.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

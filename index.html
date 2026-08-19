@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html><head><title>Tectonic Terrain Gen v3.0.0</title></head>
+<body>
+<div id="version-badge" style="position:absolute;top:10px;left:10px;background:#000;color:#4CAF50;padding:10px;border:2px solid #4CAF50;font-weight:bold">Tectonic Terrain Gen v3.0.0</div>
+<div id="controls" style="position:absolute;top:60px;left:10px;width:300px;background:rgba(0,0,0,0.85);color:#fff;padding:15px;border-radius:8px;max-height:calc(100vh-80px);overflow-y:auto">
+<h3>World Settings</h3>
+<button onclick="regenerate(false)">Regenerate (R)</button> <button onclick="randomizeSeed()">New Seed (N)</button>
+<div id="seed-display">Seed: 0</div>
+<button onclick="copySettings()">Copy</button> <button onclick="pasteSettings()">Paste</button>
+<h3>Tectonic Plates</h3>
+Plate Count: <input type="range" id="plateCount" min="5" max="100" value="30" oninput="this.nextElementSibling.textContent=this.value"><span>30</span><br>
+Movement: <input type="range" id="plateSpeed" min="0" max="2" step="0.1" value="0.5" oninput="this.nextElementSibling.textContent=this.value"><span>0.5</span><br>
+Continental Ratio: <input type="range" id="continentalRatio" min="0" max="1" step="0.05" value="0.3" oninput="this.nextElementSibling.textContent=this.value"><span>0.3</span><br>
+Ocean Depth: <input type="range" id="oceanDepth" min="-2" max="0" step="0.1" value="-1" oninput="this.nextElementSibling.textContent=this.value"><span>-1</span><br>
+Continent Height: <input type="range" id="continentHeight" min="0" max="2" step="0.1" value="0.8" oninput="this.nextElementSibling.textContent=this.value"><span>0.8</span><br>
+Collision Force: <input type="range" id="collisionForce" min="0" max="5" step="0.1" value="2" oninput="this.nextElementSibling.textContent=this.value"><span>2</span><br>
+Boundary Sharpness: <input type="range" id="boundarySharpness" min="1" max="10" step="0.5" value="4" oninput="this.nextElementSibling.textContent=this.value"><span>4</span><br>
+<h3>Base Noise (FBM)</h3>
+Noise Scale: <input type="range" id="noiseScale" min="0.1" max="5" step="0.1" value="1" oninput="this.nextElementSibling.textContent=this.value"><span>1</span><br>
+Noise Strength: <input type="range" id="noiseStrength" min="0" max="1" step="0.05" value="0.2" oninput="this.nextElementSibling.textContent=this.value"><span>0.2</span><br>
+Octaves: <input type="range" id="noiseOctaves" min="1" max="8" value="4" oninput="this.nextElementSibling.textContent=this.value"><span>4</span><br>
+Lacunarity: <input type="range" id="noiseLacunarity" min="1" max="4" step="0.1" value="2" oninput="this.nextElementSibling.textContent=this.value"><span>2</span><br>
+Persistence: <input type="range" id="noisePersistence" min="0" max="1" step="0.05" value="0.5" oninput="this.nextElementSibling.textContent=this.value"><span>0.5</span><br>
+<h3>Erosion</h3>
+Erosion Scale: <input type="range" id="erosionScale" min="0.01" max="1" step="0.01" value="0.15" oninput="this.nextElementSibling.textContent=this.value"><span>0.15</span><br>
+Erosion Strength: <input type="range" id="erosionStrength" min="0" max="1" step="0.01" value="0.22" oninput="this.nextElementSibling.textContent=this.value"><span>0.22</span><br>
+Gully Weight: <input type="range" id="gullyWeight" min="0" max="1" step="0.05" value="0.5" oninput="this.nextElementSibling.textContent=this.value"><span>0.5</span><br>
+Octaves: <input type="range" id="erosionOctaves" min="1" max="8" value="5" oninput="this.nextElementSibling.textContent=this.value"><span>5</span><br>
+Lacunarity: <input type="range" id="erosionLacunarity" min="1" max="4" step="0.1" value="2" oninput="this.nextElementSibling.textContent=this.value"><span>2</span><br>
+Gain: <input type="range" id="erosionGain" min="0.1" max="1" step="0.05" value="0.5" oninput="this.nextElementSibling.textContent=this.value"><span>0.5</span><br>
+<input type="checkbox" id="erosionMode"> Subtractive Only<br>
+<h3>Visualization</h3>
+<select id="viewMode"><option value="biomes">Biomes</option><option value="height">Height</option><option value="slope">Slope</option><option value="plates">Plates</option><option value="boundaries">Boundaries</option><option value="collision">Collision</option><option value="baseHeight">Base Height</option><option value="erosionOnly">Erosion</option><option value="ridgeMap">Ridge Map</option></select><br>
+Water Level: <input type="range" id="waterLevel" min="-1" max="1.5" step="0.05" value="0" oninput="this.nextElementSibling.textContent=this.value"><span>0</span><br>
+Vertical Exag: <input type="range" id="vertExag" min="0.1" max="5" step="0.1" value="1" oninput="this.nextElementSibling.textContent=this.value"><span>1</span><br>
+World Scale: <input type="range" id="worldScale" min="16" max="256" value="64" oninput="this.nextElementSibling.textContent=this.value"><span>64</span><br>
+<input type="checkbox" id="showChunks"> Chunk Grid<br>
+<input type="checkbox" id="showWireframe"> Wireframe<br>
+</div>
+<div id="canvas-container"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+console.log("v3.0.0 Loaded");
+class SeededRandom{constructor(s){this.seed=s}next(){this.seed=(this.seed*1103515245+12345)&0x7fffffff;return this.seed/0x7fffffff}}
+function fbm(x,y,oct,lac,pers,rng){let t=0,f=1,a=1,m=0;for(let i=0;i<oct;i++){t+=noise(x*f,y*f,rng)*a;m+=a;a*=pers;f*=lac}return t/m}
+function noise(x,y,rng){const X=Math.floor(x)&255,Y=Math.floor(y)&255,xf=x-Math.floor(x),yf=y-Math.floor(y),u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);const h=(i,j)=>rng.next();return(h(X,Y)*(1-u)+h(X+1,Y)*u)*(1-v)+(h(X,Y+1)*(1-u)+h(X+1,Y+1)*u)*v}
+class TectonicWorld{
+constructor(cfg){this.cfg=cfg;this.rng=new SeededRandom(cfg.seed);this.plates=[];this.hD=new Float32Array(cfg.res*cfg.res);this.bH=new Float32Array(cfg.res*cfg.res);this.eD=new Float32Array(cfg.res*cfg.res);this.sl=new Float32Array(cfg.res*cfg.res);this.rm=new Float32Array(cfg.res*cfg.res);this.cf=new Float32Array(cfg.res*cfg.res);this.genPlates();this.genHeight();this.applyErosion()}
+genPlates(){this.plates=[];for(let i=0;i<this.cfg.plateCount;i++){const isC=this.rng.next()<this.cfg.continentalRatio,a=this.rng.next()*Math.PI*2;this.plates.push({id:i,x:(this.rng.next()-0.5)*2,y:(this.rng.next()-0.5)*2,dx:Math.cos(a)*this.cfg.plateSpeed,dy:Math.sin(a)*this.cfg.plateSpeed,isC:isC,bH:isC?this.cfg.continentHeight:this.cfg.oceanDepth})}}
+getPlate(x,y){let md=Infinity,cp=null;for(const p of this.plates){const d=(x-p.x)**2+(y-p.y)**2;if(d<md){md=d;cp=p}}return cp}
+genHeight(){const res=this.cfg.res,half=res/2,scale=2.0/this.cfg.worldScale;for(let py=0;py<res;py++)for(let px=0;px<res;px++){const x=(px-half)*scale,y=(py-half)*scale,p=this.getPlate(x,y);let h=p.bH;let md=Infinity;for(const o of this.plates){if(o===p)continue;const d=(x-o.x)**2+(y-o.y)**2;if(d<md)md=d}const bf=Math.exp(-md*this.cfg.boundarySharpness);let cf=0;for(const o of this.plates){if(o===p)continue;const rdx=o.dx-p.dx,rdy=o.dy-p.dy,toX=o.x-p.x,toY=o.y-p.y,ap=-(rdx*toX+rdy*toY);if(ap>0){let f=ap*this.cfg.collisionForce*bf;if(p.isC&&o.isC)f*=2.5;else if(p.isC||o.isC)f*=1.5;cf=Math.max(cf,f)}else if(ap<-0.1)h+=ap*0.5*bf}h+=cf;this.cf[py*res+px]=cf;h+=fbm(x*this.cfg.noiseScale,y*this.cfg.noiseScale,this.cfg.noiseOctaves,this.cfg.noiseLacunarity,this.cfg.noisePersistence,this.rng)*this.cfg.noiseStrength;this.bH[py*res+px]=h;this.hD[py*res+px]=h}
+for(let py=0;py<res;py++)for(let px=0;px<res;px++){const i=py*res+px,x1=this.gH(px+1,py),x0=this.gH(px-1,py),y1=this.gH(px,py+1),y0=this.gH(px,py-1);this.sl[i]=Math.sqrt((x1-x0)**2+(y1-y0)**2)*0.5}}
+gH(px,py){const res=this.cfg.res;if(px<0||px>=res||py<0||py>=res)return 0;return this.hD[py*res+px]}
+applyErosion(){const res=this.cfg.res,cfg=this.cfg;for(let i=0;i<this.hD.length;i++){this.hD[i]=this.bH[i];this.eD[i]=0}let str=cfg.erosionStrength*cfg.erosionScale,freq=1.0/(cfg.erosionScale*0.7);for(let oct=0;oct<cfg.erosionOctaves;oct++){for(let py=0;py<res;py++)for(let px=0;px<res;px++){const i=py*res+px,n=noise(px*freq,py*freq,this.rng)*2-1,g=n;if(cfg.erosionMode){if(g>0)g=0;this.hD[i]+=g*str*cfg.gullyWeight;this.eD[i]+=g*str*cfg.gullyWeight}else{const d=g*str*cfg.gullyWeight;this.hD[i]+=d;this.eD[i]+=d}}str*=cfg.erosionGain;freq*=cfg.erosionLacunarity}
+for(let py=0;py<res;py++)for(let px=0;px<res;px++){const i=py*res+px,x1=this.gH(px+1,py),x0=this.gH(px-1,py),y1=this.gH(px,py+1),y0=this.gH(px,py-1);this.sl[i]=Math.sqrt((x1-x0)**2+(y1-y0)**2)*0.5;const h=this.hD[i],s=this.sl[i];this.rm[i]=h*(1.0-Math.min(s,1.0))}}
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,1000),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(window.innerWidth,window.innerHeight);document.getElementById("canvas-container").appendChild(renderer.domElement);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);camera.position.set(0,40,60);controls.update();
+scene.add(new THREE.AmbientLight(0xffffff,0.6));const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(50,100,50);scene.add(dl);
+let geom,mat,mesh,chunkLines;
+function createMesh(w){if(mesh){scene.remove(mesh);geom.dispose();mat.dispose()}if(chunkLines)scene.remove(chunkLines);const res=w.cfg.res;geom=new THREE.PlaneGeometry(res,res,res-1,res-1);geom.rotateX(-Math.PI/2);const pos=geom.attributes.position.array,cols=new Float32Array(pos.length);for(let py=0;py<res;py++)for(let px=0;px<res;px++){const i=py*res+px;pos[i*3+1]=w.hD[i]*w.cfg.vertExag;const c=w.getColor(px,py,document.getElementById("viewMode").value);cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}geom.setAttribute("color",new THREE.BufferAttribute(cols,3));geom.computeVertexNormals();mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:false});mesh=new THREE.Mesh(geom,mat);scene.add(mesh);
+if(document.getElementById("showChunks").checked){const cs=res/w.cfg.worldScale*16,lg=new THREE.BufferGeometry(),lv=[],rng=w.cfg.worldScale/2*cs;for(let x=-rng;x<=rng;x+=cs)lv.push(x,0,-rng,x,0,rng);for(let z=-rng;z<=rng;z+=cs)lv.push(-rng,0,z,rng,0,z);lg.setAttribute("position",new THREE.Float32BufferAttribute(lv,3));chunkLines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xffffff,opacity:0.3,transparent:true}));scene.add(chunkLines)}
+if(document.getElementById("showWireframe").checked){const wf=new THREE.WireframeGeometry(geom),ln=new THREE.LineSegments(wf);ln.material.depthTest=false;ln.material.opacity=0.15;ln.material.transparent=true;scene.add(ln)}}
+function getConfig(){return{seed:parseInt(document.getElementById("seed-display").textContent.split(": ")[1]),res:256,plateCount:parseInt(document.getElementById("plateCount").value),plateSpeed:parseFloat(document.getElementById("plateSpeed").value),continentalRatio:parseFloat(document.getElementById("continentalRatio").value),oceanDepth:parseFloat(document.getElementById("oceanDepth").value),continentHeight:parseFloat(document.getElementById("continentHeight").value),collisionForce:parseFloat(document.getElementById("collisionForce").value),boundarySharpness:parseFloat(document.getElementById("boundarySharpness").value),noiseScale:parseFloat(document.getElementById("noiseScale").value),noiseStrength:parseFloat(document.getElementById("noiseStrength").value),noiseOctaves:parseInt(document.getElementById("noiseOctaves").value),noiseLacunarity:parseFloat(document.getElementById("noiseLacunarity").value),noisePersistence:parseFloat(document.getElementById("noisePersistence").value),erosionScale:parseFloat(document.getElementById("erosionScale").value),erosionStrength:parseFloat(document.getElementById("erosionStrength").value),gullyWeight:parseFloat(document.getElementById("gullyWeight").value),erosionOctaves:parseInt(document.getElementById("erosionOctaves").value),erosionLacunarity:parseFloat(document.getElementById("erosionLacunarity").value),erosionGain:parseFloat(document.getElementById("erosionGain").value),erosionMode:document.getElementById("erosionMode").checked,waterLevel:parseFloat(document.getElementById("waterLevel").value),vertExag:parseFloat(document.getElementById("vertExag").value),worldScale:parseInt(document.getElementById("worldScale").value)}}
+let curWorld=null;
+function regenerate(newSeed){if(newSeed){const s=Math.floor(Math.random()*1000000);document.getElementById("seed-display").textContent="Seed: "+s}curWorld=new TectonicWorld(getConfig());createMesh(curWorld)}
+function randomizeSeed(){regenerate(true)}
+function pasteSettings(){navigator.clipboard.readText().then(txt=>{try{const s=JSON.parse(txt);for(const[id,val]of Object.entries(s)){const el=document.getElementById(id);if(el){if(el.type==="checkbox")el.checked=val;else el.value=val}}regenerate(false)}catch(e){alert("Invalid")}})}
+document.querySelectorAll("input,select").forEach(el=>{el.addEventListener("change",()=>{if(curWorld)regenerate(false)})});
+document.addEventListener("keydown",e=>{if(e.key==="r"||e.key==="R")regenerate(false);if(e.key==="n"||e.key==="N")randomizeSeed()});
+window.addEventListener("resize",()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight)});
+regenerate(true);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>

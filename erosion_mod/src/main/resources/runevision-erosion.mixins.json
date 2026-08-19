@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.runevision.erosion.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ChunkNoiseSamplerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
