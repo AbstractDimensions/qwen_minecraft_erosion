@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "tectonic-terrain",
+  "version": "${version}",
+  "name": "Tectonic Terrain",
+  "description": "Procedural tectonic plate-based terrain generation with RuneVision erosion",
+  "authors": ["You"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/tectonic/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.tectonic.terrain.TectonicTerrainMod"]
+  },
+  "mixins": [],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
